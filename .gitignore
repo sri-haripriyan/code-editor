@@ -1,0 +1,82 @@
+# ##############################################################################
+# Collaborative Code Editor Monorepo .gitignore
+# ##############################################################################
+
+# OS Metadata
+# ==========================================
+.DS_Store
+Thumbs.db
+*.db
+
+# Node / Next.js Frontend
+# ==========================================
+frontend/node_modules/
+frontend/.next/
+frontend/out/
+frontend/build/
+frontend/dist/
+frontend/.docusaurus/
+frontend/npm-debug.log*
+frontend/yarn-debug.log*
+frontend/yarn-error.log*
+frontend/.pnpm-debug.log*
+
+# Java / Spring Boot Backend
+# ==========================================
+backend/target/
+backend/*.jar
+backend/*.war
+backend/*.ear
+backend/*.zip
+backend/*.tar.gz
+backend/*.rar
+backend/hs_err_pid*
+backend/replay_pid*
+backend/.apt_generated/
+backend/.classpath
+backend/.project
+backend/.settings/
+backend/.factorypath
+backend/src/main/resources/application-local.yml
+
+# Maven Wrapper binaries (we keep wrapper configuration but ignore wrapper jars)
+backend/.mvn/wrapper/maven-wrapper.jar
+
+# IDEs and Editors
+# ==========================================
+.idea/
+*.iml
+*.iws
+*.ipr
+.vscode/
+!.vscode/extensions.json
+!.vscode/settings.json
+!.vscode/launch.json
+.project
+.classpath
+.factorypath
+.settings/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+# Docker and Containers
+# ==========================================
+docker/postgres_data/
+docker/redis_data/
+.docker/
+*.log
+
+# Environment Files
+# ==========================================
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+*.env
+*.env.*
+!.env.local.example
+!.env.example
