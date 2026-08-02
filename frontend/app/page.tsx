@@ -30,7 +30,7 @@ export default function Home() {
         {/* Scaffolding status badge */}
         <div className="mx-auto mb-6 inline-flex items-center gap-2 rounded-full border border-violet-500/30 bg-violet-500/10 px-4 py-1.5 text-xs font-semibold tracking-wide text-violet-400 select-none">
           <Terminal className="h-3.5 w-3.5 animate-pulse" />
-          Phase 1: Identity & Authentication Active
+          Phase 2: Room Management & Collaboration Active
         </div>
 
         {/* Title */}
@@ -40,7 +40,7 @@ export default function Home() {
 
         {/* Subtitle */}
         <p className="mt-6 text-lg leading-8 text-slate-400 max-w-2xl mx-auto">
-          A high-performance, real-time shared development workspace. Phase 1 authentication and user profile management infrastructure are fully deployed.
+          A high-performance, real-time shared development workspace. Phase 2 room management, invites, dashboard listing, and settings panels are active.
         </p>
 
         {/* Action Triggers based on Session state */}
@@ -51,20 +51,18 @@ export default function Home() {
                 Logged in as <strong className="text-violet-450 text-violet-400">@{user.username}</strong> ({user.name})
               </span>
               <div className="flex items-center gap-4">
-                <Link href="/profile">
+                <Link href="/dashboard">
                   <Button variant="primary" className="flex items-center gap-2">
-                    <User className="h-4.5 w-4.5" />
-                    Manage Profile
+                    Go to Dashboard
                     <ArrowRight className="h-4 w-4" />
                   </Button>
                 </Link>
-                <a
-                  href="#"
-                  className="flex items-center gap-2 rounded-lg border border-slate-800 bg-slate-900/50 px-5 py-3 text-sm font-semibold text-slate-300 transition-all hover:bg-slate-900 hover:text-white"
-                >
-                  <Github className="h-4 w-4" />
-                  GitHub Repository
-                </a>
+                <Link href="/profile">
+                  <Button variant="outline" className="flex items-center gap-2 border-slate-800 text-slate-300 hover:text-white">
+                    <User className="h-4.5 w-4.5" />
+                    Profile Settings
+                  </Button>
+                </Link>
               </div>
             </div>
           ) : (
