@@ -1,7 +1,14 @@
+"use client";
+
 import React from "react";
-import { Terminal, Users, Cpu, Code2, ArrowRight, Github } from "lucide-react";
+import Link from "next/link";
+import { useAuthStore } from "@/store/authStore";
+import { Terminal, Users, Cpu, Code2, ArrowRight, Github, User, LogIn } from "lucide-react";
+import { Button } from "@/components/ui/Button";
 
 export default function Home() {
+  const { isAuthenticated, isHydrated, user } = useAuthStore();
+
   return (
     <div className="relative isolate flex min-h-[calc(100vh-8rem)] flex-col items-center justify-center overflow-hidden px-6 py-12 lg:px-8">
       {/* Dynamic Background Glow Gradients */}
@@ -21,9 +28,9 @@ export default function Home() {
       {/* Hero Section Container */}
       <div className="mx-auto max-w-4xl text-center">
         {/* Scaffolding status badge */}
-        <div className="mx-auto mb-6 inline-flex items-center gap-2 rounded-full border border-violet-500/30 bg-violet-500/10 px-4 py-1.5 text-xs font-semibold tracking-wide text-violet-400">
+        <div className="mx-auto mb-6 inline-flex items-center gap-2 rounded-full border border-violet-500/30 bg-violet-500/10 px-4 py-1.5 text-xs font-semibold tracking-wide text-violet-400 select-none">
           <Terminal className="h-3.5 w-3.5 animate-pulse" />
-          Scaffolding Phase Completed
+          Phase 1: Identity & Authentication Active
         </div>
 
         {/* Title */}
@@ -33,29 +40,52 @@ export default function Home() {
 
         {/* Subtitle */}
         <p className="mt-6 text-lg leading-8 text-slate-400 max-w-2xl mx-auto">
-          A high-performance, real-time shared development workspace containerized and ready for integration. Core infrastructures for Next.js, Spring Boot, PostgreSQL, and Redis are fully scaffolded.
+          A high-performance, real-time shared development workspace. Phase 1 authentication and user profile management infrastructure are fully deployed.
         </p>
 
-        {/* Action placeholders */}
-        <div className="mt-10 flex items-center justify-center gap-x-6">
-          <a
-            href="#"
-            className="group flex items-center gap-2 rounded-lg bg-gradient-to-r from-violet-600 to-indigo-600 px-5 py-3 text-sm font-semibold text-white shadow-md shadow-violet-500/20 transition-all hover:scale-105 hover:from-violet-500 hover:to-indigo-500"
-          >
-            Enter Workspace
-            <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
-          </a>
-          <a
-            href="#"
-            className="flex items-center gap-2 rounded-lg border border-slate-800 bg-slate-900/50 px-5 py-3 text-sm font-semibold text-slate-300 transition-all hover:bg-slate-900 hover:text-white"
-          >
-            <Github className="h-4 w-4" />
-            GitHub Repository
-          </a>
+        {/* Action Triggers based on Session state */}
+        <div className="mt-10 flex items-center justify-center gap-x-5">
+          {isHydrated && isAuthenticated && user ? (
+            <div className="flex flex-col items-center gap-4">
+              <span className="text-sm text-slate-350">
+                Logged in as <strong className="text-violet-450 text-violet-400">@{user.username}</strong> ({user.name})
+              </span>
+              <div className="flex items-center gap-4">
+                <Link href="/profile">
+                  <Button variant="primary" className="flex items-center gap-2">
+                    <User className="h-4.5 w-4.5" />
+                    Manage Profile
+                    <ArrowRight className="h-4 w-4" />
+                  </Button>
+                </Link>
+                <a
+                  href="#"
+                  className="flex items-center gap-2 rounded-lg border border-slate-800 bg-slate-900/50 px-5 py-3 text-sm font-semibold text-slate-300 transition-all hover:bg-slate-900 hover:text-white"
+                >
+                  <Github className="h-4 w-4" />
+                  GitHub Repository
+                </a>
+              </div>
+            </div>
+          ) : (
+            <div className="flex items-center gap-4">
+              <Link href="/login">
+                <Button variant="primary" className="flex items-center gap-2">
+                  <LogIn className="h-4.5 w-4.5" />
+                  Sign In
+                </Button>
+              </Link>
+              <Link href="/register">
+                <Button variant="outline">
+                  Register Account
+                </Button>
+              </Link>
+            </div>
+          )}
         </div>
       </div>
 
-      {/* Infrastructure Core Pillars Mock View (Aesthetics) */}
+      {/* Infrastructure Core Pillars View */}
       <div className="mx-auto mt-20 max-w-5xl sm:mt-24">
         <div className="grid grid-cols-1 gap-6 sm:grid-cols-3">
           {/* Card 1: Frontend */}
@@ -63,9 +93,9 @@ export default function Home() {
             <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-violet-500/10 text-violet-400">
               <Code2 className="h-5 w-5" />
             </div>
-            <h3 className="mt-4 text-base font-semibold text-white">Next.js 15 App Router</h3>
+            <h3 className="mt-4 text-base font-semibold text-white">Identity UI Layer</h3>
             <p className="mt-2 text-sm text-slate-400">
-              Scaffolded with TypeScript, Tailwind CSS, Zustand, React Query, and environment-driven absolute imports.
+              Zod validations, Zustand persisted state, and Axios cookie rotations integrated with Next.js App routing.
             </p>
           </div>
 
@@ -74,9 +104,9 @@ export default function Home() {
             <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-indigo-500/10 text-indigo-400">
               <Cpu className="h-5 w-5" />
             </div>
-            <h3 className="mt-4 text-base font-semibold text-white">Spring Boot 3.3 (Java 21)</h3>
+            <h3 className="mt-4 text-base font-semibold text-white">Spring Security + JWT</h3>
             <p className="mt-2 text-sm text-slate-400">
-              Clean architecture maven project configured for WebSockets, JPA, security configs, Actuator, and Swagger.
+              Stateless access filters, double-token rotate checks, BCrypt hashes, and email recovery API.
             </p>
           </div>
 
@@ -87,7 +117,7 @@ export default function Home() {
             </div>
             <h3 className="mt-4 text-base font-semibold text-white">Dockerized Services</h3>
             <p className="mt-2 text-sm text-slate-400">
-              PostgreSQL DB and Redis Cache containers structured to deploy and link securely under Docker Compose.
+              PostgreSQL stores user tables, indexes, and session tokens. Redis acts as scalable cache boundary.
             </p>
           </div>
         </div>
