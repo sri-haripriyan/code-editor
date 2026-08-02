@@ -178,6 +178,64 @@ The identity and user session layers are fully active:
 
 ---
 
+## 🤝 Phase 2: Room Management & Collaboration Session Foundation
+
+This phase establishes the session collaboration layer. Users can create, join, configure, and exit rooms.
+
+### Database Schema Models
+
+#### Room Entity (`rooms` Table)
+- `id` (bigint, PK)
+- `uuid` (varchar(36), unique, indexed)
+- `room_code` (varchar(10), unique, indexed) - 6-8 character uppercase alphanumeric code
+- `name` (varchar(100), not null)
+- `description` (varchar(500))
+- `visibility` (varchar(20), not null) - `PUBLIC` or `PRIVATE`
+- `password_hash` (varchar(255)) - BCrypt hash of password (for `PRIVATE` rooms)
+- `max_participants` (int, not null) - defaults to 10
+- `created_by` (bigint, FK -> users)
+- `status` (varchar(20), not null) - `ACTIVE` or `CLOSED`
+- `created_at` & `updated_at` (timestamp, managed by Hibernate)
+- `last_activity` (timestamp, updated on metadata/join/leave actions)
+
+#### Room Member Entity (`room_members` Table)
+- `id` (bigint, PK)
+- `room_id` (bigint, FK -> rooms)
+- `user_id` (bigint, FK -> users)
+- `role` (varchar(20), not null) - `OWNER`, `EDITOR`, `VIEWER` (creator gets `OWNER`, others get `VIEWER`)
+- `joined_at` & `last_seen` (timestamp)
+- `status` (varchar(20), not null) - `ACTIVE`, `LEFT`, `KICKED`
+
+#### Room Activity Entity (`room_activities` Table)
+- `id` (bigint, PK)
+- `room_id` (bigint, FK -> rooms)
+- `actor_id` (bigint, FK -> users, nullable)
+- `type` (varchar(30), not null) - `ROOM_CREATED`, `MEMBER_JOINED`, `MEMBER_LEFT`, `ROOM_UPDATED`, `ROOM_CLOSED`, `OWNERSHIP_TRANSFERRED`
+- `details` (varchar(500))
+- `timestamp` (timestamp)
+
+### API Endpoints
+
+| HTTP Method | Route | Description | Authentication |
+|:---|:---|:---|:---|
+| `POST` | `/api/rooms` | Creates a new room workspace | Protected |
+| `POST` | `/api/rooms/join` | Joins a room via code and optional password | Protected |
+| `POST` | `/api/rooms/leave/{roomCode}` | Exits a room workspace session | Protected |
+| `PUT` | `/api/rooms/{roomCode}` | Updates room settings (name, capacity, visibility) | Protected (Owner only) |
+| `DELETE` | `/api/rooms/{roomCode}` | Closes a room session (changes status to CLOSED) | Protected (Owner only) |
+| `GET` | `/api/rooms/my` | Retrieves paginated owned/joined rooms | Protected |
+| `GET` | `/api/rooms/{roomCode}` | Fetches room details | Protected |
+| `GET` | `/api/rooms/{roomCode}/members` | Fetches active room participants | Protected |
+| `GET` | `/api/rooms/{roomCode}/activities` | Fetches room activity audit log | Protected |
+
+### Room Handover & Closure Logic
+- **Exit Handovers**: When a room owner leaves a room, if there are other active members in the workspace, ownership (`OWNER` role) is automatically transferred to the **oldest active member** (sorted by `joinedAt` ascending) to preserve session state.
+- **Auto-Closure**: If the room owner leaves and no other active members are present, the room is automatically set to `CLOSED`.
+- **Closed Rooms**: Once a room's status is set to `CLOSED` (either manually by owner or automatically), new members are blocked from joining.
+
+---
+
+
 ## 🐳 Docker Containerization
 
 To build and start the entire multi-container stack (Next.js, Spring Boot, PostgreSQL, and Redis) simultaneously:

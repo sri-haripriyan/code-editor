@@ -29,6 +29,14 @@ public class ApiResponse<T> {
         return success(message, null);
     }
 
+    public static <T> ApiResponse<T> success(boolean success,String message, List<String> errors){
+        return ApiResponse.<T>builder()
+                .success(success)
+                .message(message)
+                .errors(errors)
+                .build();
+    }
+
     public static <T> ApiResponse<T> error(String message, List<String> errors) {
         return ApiResponse.<T>builder()
                 .success(false)
