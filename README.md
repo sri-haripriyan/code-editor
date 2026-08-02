@@ -154,6 +154,30 @@ To run modules individually outside of docker:
 
 ---
 
+## 🔒 Phase 1: Authentication & User Management Details
+
+The identity and user session layers are fully active:
+- **Stateless JWT Tokens**: On successful login, the client receives a short-lived `accessToken` in the JSON response payload.
+- **HttpOnly Refresh Tokens**: A long-lived, cryptographically random `refreshToken` is set as an `HttpOnly`, `SameSite=Lax` cookie.
+- **Token Rotation**: Each call to `/api/auth/refresh` rotates both the access token and the refresh token cookie automatically.
+
+### API Auth Endpoints
+
+| HTTP Method | Route | Description | Authentication |
+|:---|:---|:---|:---|
+| `POST` | `/api/auth/register` | Registers a new user account | Public |
+| `POST` | `/api/auth/login` | Authenticates user credentials, sets refresh cookie | Public |
+| `POST` | `/api/auth/refresh` | Rotates expired access token | Public (Cookie) |
+| `POST` | `/api/auth/logout` | Clears user refresh session | Public (Cookie) |
+| `GET` | `/api/auth/verify` | Verifies user's email token | Public |
+| `POST` | `/api/auth/forgot-password` | Initiates recovery request | Public |
+| `POST` | `/api/auth/reset-password` | Resets account password | Public |
+| `GET` | `/api/users/me` | Fetches active profile metadata | Protected |
+| `PUT` | `/api/users/me` | Updates name, username, bio, avatar | Protected |
+| `PUT` | `/api/users/change-password` | Updates account password | Protected |
+
+---
+
 ## 🐳 Docker Containerization
 
 To build and start the entire multi-container stack (Next.js, Spring Boot, PostgreSQL, and Redis) simultaneously:
@@ -175,6 +199,5 @@ To build and start the entire multi-container stack (Next.js, Spring Boot, Postg
 ---
 
 ## 🛣️ Future Roadmap
-1. **Authentication Layer**: Integrate Spring Security with JWT token filters and user database entities.
-2. **WebSockets Layer**: Implement real-time document sharing, rooms management, and operational transformation (OT) logic via Socket.IO/STOMP.
-3. **Monaco Editor integration**: Implement collaborative editor sync and code execution sandboxing.
+1. **WebSockets Layer**: Implement real-time document sharing, rooms management, and operational transformation (OT) logic via Socket.IO/STOMP.
+2. **Monaco Editor integration**: Implement collaborative editor sync and code execution sandboxing.
