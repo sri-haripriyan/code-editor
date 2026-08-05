@@ -9,6 +9,7 @@ import { useRoomStore } from "@/store/roomStore";
 import { MemberCard } from "@/components/ui/MemberCard";
 import { InviteDialog } from "@/components/ui/InviteDialog";
 import { RoomSettingsModal } from "@/components/ui/RoomSettingsModal";
+import { PasswordInput } from "@/components/ui/PasswordInput";
 import { Button } from "@/components/ui/Button";
 import { Alert } from "@/components/ui/Alert";
 import { Modal } from "@/components/ui/Modal";
@@ -34,7 +35,7 @@ interface RoomPageProps {
 export default function RoomPage({ params }: RoomPageProps) {
   const router = useRouter();
   const { roomCode } = use(params);
-  
+
   const { user, isAuthenticated, isHydrated } = useAuthStore();
   const {
     currentRoom,
@@ -59,6 +60,11 @@ export default function RoomPage({ params }: RoomPageProps) {
   const [isLeaving, setIsLeaving] = useState(false);
   const [isClosing, setIsClosing] = useState(false);
 
+  // Password verification prompt states for private links
+  const [isPasswordPromptOpen, setIsPasswordPromptOpen] = useState(false);
+  const [roomPassword, setRoomPassword] = useState("");
+  const [passwordError, setPasswordError] = useState<string | null>(null);
+
   // Router guard
   useEffect(() => {
     if (isHydrated && !isAuthenticated) {
@@ -67,21 +73,21 @@ export default function RoomPage({ params }: RoomPageProps) {
   }, [isAuthenticated, isHydrated, router]);
 
   // Load room details, member list, and activities logs
-  const loadRoomContext = async () => {
+  const loadRoomContext = async (password?: string) => {
     if (!isAuthenticated) return;
     setIsLoading(true);
     setError(null);
     try {
-      // 1. Details
-      const detailsRes = await roomService.getRoomDetails(roomCode);
-      if (detailsRes.success && detailsRes.data) {
-        setCurrentRoom(detailsRes.data);
+      // 1. Join/re-join room (idempotent, returns details on success)
+      const joinRes = await roomService.joinRoom({ roomCode, password });
+      if (joinRes.success && joinRes.data) {
+        setCurrentRoom(joinRes.data);
 
         // 2. Members
         const membersRes = await roomService.getRoomMembers(roomCode);
         if (membersRes.success && membersRes.data) {
           setMembers(membersRes.data);
-          
+
           // Determine current user role inside member list
           const me = membersRes.data.find(m => m.user.uuid === user?.uuid);
           if (me) {
@@ -94,10 +100,17 @@ export default function RoomPage({ params }: RoomPageProps) {
         if (activitiesRes.success && activitiesRes.data) {
           setActivities(activitiesRes.data);
         }
+        setIsPasswordPromptOpen(false);
       }
     } catch (err: any) {
       console.error(err);
-      setError(err.response?.data?.message || "Failed to load room workspace context.");
+      const serverMessage = err.response?.data?.message || "";
+      if (serverMessage.toLowerCase().includes("password is required") || serverMessage.toLowerCase().includes("incorrect password")) {
+        setIsPasswordPromptOpen(true);
+        setPasswordError(serverMessage || "Password is required to enter this private room.");
+      } else {
+        setError(serverMessage || "Failed to load room workspace context.");
+      }
     } finally {
       setIsLoading(false);
     }
@@ -164,6 +177,75 @@ export default function RoomPage({ params }: RoomPageProps) {
     );
   }
 
+  if (isPasswordPromptOpen) {
+    return (
+      <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm">
+        <div className="relative z-10 w-full max-w-md overflow-hidden rounded-2xl border border-slate-900 bg-slate-950 p-6 shadow-2xl transition-all duration-300 md:p-8">
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              loadRoomContext(roomPassword);
+            }}
+            className="space-y-5 text-sm"
+          >
+            <h3 className="text-lg font-semibold bg-gradient-to-r from-white to-slate-300 bg-clip-text text-transparent border-b border-slate-900/60 pb-4">
+              Enter Room Password
+            </h3>
+
+            <p className="text-slate-400">
+              This collaboration room is private. Please enter the password to join the session.
+            </p>
+
+            {passwordError && (
+              <Alert variant="error">
+                <span>{passwordError}</span>
+              </Alert>
+            )}
+
+            <div className="space-y-2">
+              <label className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                Room Password
+              </label>
+              <PasswordInput
+                name="password"
+                placeholder="••••••••"
+                value={roomPassword}
+                onChange={(e) => {
+                  setRoomPassword(e.target.value);
+                  setPasswordError(null);
+                }}
+                disabled={isLoading}
+              />
+            </div>
+
+            <div className="flex items-center gap-3 w-full mt-6">
+              <Button
+                onClick={() => {
+                  setIsPasswordPromptOpen(false);
+                  router.push("/dashboard");
+                }}
+                variant="outline"
+                className="flex-1 border-slate-800"
+                disabled={isLoading}
+                type="button"
+              >
+                Cancel
+              </Button>
+              <Button
+                type="submit"
+                variant="primary"
+                className="flex-1"
+                isLoading={isLoading}
+              >
+                Join Room
+              </Button>
+            </div>
+          </form>
+        </div>
+      </div>
+    );
+  }
+
   if (error || !currentRoom) {
     return (
       <div className="mx-auto max-w-md px-4 py-20 text-center">
@@ -202,11 +284,10 @@ export default function RoomPage({ params }: RoomPageProps) {
             <span className="rounded bg-violet-500/10 border border-violet-500/20 px-2 py-0.5 text-[10px] font-mono font-bold text-violet-400 uppercase tracking-widest">
               Room Code: {currentRoom.roomCode}
             </span>
-            <span className={`inline-flex items-center gap-1 rounded px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider border ${
-              currentRoom.visibility === "PUBLIC"
+            <span className={`inline-flex items-center gap-1 rounded px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider border ${currentRoom.visibility === "PUBLIC"
                 ? "border-emerald-500/20 bg-emerald-500/5 text-emerald-450 text-emerald-400"
                 : "border-amber-500/20 bg-amber-500/5 text-amber-450 text-amber-400"
-            }`}>
+              }`}>
               {currentRoom.visibility === "PUBLIC" ? <Globe className="h-3 w-3" /> : <Lock className="h-3 w-3" />}
               {currentRoom.visibility}
             </span>
@@ -223,7 +304,7 @@ export default function RoomPage({ params }: RoomPageProps) {
 
         {/* Action Panel */}
         <div className="flex flex-wrap items-center gap-3 shrink-0">
-          {!isClosed && (
+          {!isClosed && isOwner && (
             <Button
               onClick={() => setIsInviteOpen(true)}
               variant="outline"
@@ -272,7 +353,7 @@ export default function RoomPage({ params }: RoomPageProps) {
 
       {/* Content Details Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-        
+
         {/* Members Column */}
         <div className="lg:col-span-2 space-y-4">
           <div className="flex items-center justify-between border-b border-slate-900 pb-3">
@@ -299,7 +380,7 @@ export default function RoomPage({ params }: RoomPageProps) {
 
         {/* Room Context details & Activities Column */}
         <div className="lg:col-span-1 space-y-6">
-          
+
           {/* Metadata Card */}
           <div className="rounded-2xl border border-slate-900 bg-slate-950/20 p-5 space-y-4">
             <h3 className="text-sm font-semibold text-white uppercase tracking-wider border-b border-slate-900 pb-2 flex items-center gap-2">
@@ -314,8 +395,8 @@ export default function RoomPage({ params }: RoomPageProps) {
               <div className="flex justify-between items-center text-slate-450">
                 <span className="text-slate-500 font-medium">Created At</span>
                 <span className="text-slate-300">
-                  {new Date(currentRoom.createdAt).toLocaleDateString(undefined, { 
-                    year: 'numeric', month: 'short', day: 'numeric' 
+                  {new Date(currentRoom.createdAt).toLocaleDateString(undefined, {
+                    year: 'numeric', month: 'short', day: 'numeric'
                   })}
                 </span>
               </div>
@@ -413,7 +494,7 @@ export default function RoomPage({ params }: RoomPageProps) {
       <Modal isOpen={isCloseConfirmOpen} onClose={() => setIsCloseConfirmOpen(false)} title="Close Workspace Room">
         <div className="space-y-5 text-sm">
           <p className="text-slate-400">
-            Are you sure you want to permanently close <strong className="text-white">{currentRoom.name}</strong>? 
+            Are you sure you want to permanently close <strong className="text-white">{currentRoom.name}</strong>?
           </p>
           <p className="text-xs text-slate-500">
             This action cannot be undone. Active workspace session partners will be disconnected, and new users won't be able to join.

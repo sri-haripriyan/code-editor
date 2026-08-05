@@ -118,8 +118,24 @@ public class AuthService {
 
     @Transactional
     public RefreshToken createRefreshToken(User user) {
-        // Delete any existing refresh token for the user
-        refreshTokenRepository.deleteByUser(user);
+        Optional<RefreshToken> existingTokenOpt = refreshTokenRepository.findByUserId(user.getId());
+
+        if (existingTokenOpt.isPresent()) {
+            RefreshToken existingToken = existingTokenOpt.get();
+            if (existingToken.getExpiryDate().compareTo(Instant.now()) >= 0) {
+                // Not expired, reuse it for the new device login
+                log.info("Reusing existing unexpired refresh token for user {}", user.getUsername());
+                return existingToken;
+            } else {
+                // Expired, update in-place to avoid duplicate key violations
+                log.info("Updating expired refresh token in-place for user {}", user.getUsername());
+                existingToken.setToken(UUID.randomUUID().toString());
+                existingToken.setExpiryDate(Instant.now().plusMillis(refreshTokenDurationMs));
+                return refreshTokenRepository.save(existingToken);
+            }
+        }
+
+        // No token exists, create a new one
         RefreshToken refreshToken = RefreshToken.builder()
                 .user(user)
                 .token(UUID.randomUUID().toString())
