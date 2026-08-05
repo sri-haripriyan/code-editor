@@ -235,6 +235,52 @@ This phase establishes the session collaboration layer. Users can create, join, 
 
 ---
 
+## ⚡ Phase 3: Real-Time Collaborative Editing (Yjs + WebSockets)
+
+This phase introduces real-time conflict-free collaborative text editing using Yjs (Conflict-Free Replicated Data Types) and a Spring Boot binary WebSocket handler.
+
+### Collaboration System Architecture
+
+```text
+  +-------------------------+             +-------------------------+
+  |    Browser A (Monaco)   |             |    Browser B (Monaco)   |
+  +------------+------------+             +------------+------------+
+               |                                       |
+               | (MonacoBinding)                       | (MonacoBinding)
+               v                                       v
+  +------------+------------+             +------------+------------+
+  |          Y.Doc          |             |          Y.Doc          |
+  +------------+------------+             +------------+------------+
+               |                                       |
+               | (y-websocket Client)                  | (y-websocket Client)
+               v                                       v
+  +------------+------------+             +------------+------------+
+  |    Binary WebSocket     |             |    Binary WebSocket     |
+  +------------+------------+             +------------+------------+
+               \                                       /
+    [token=JWT] \                                     / [token=JWT]
+                 v                                   v
+          +------+-----------------------------------+------+
+          |   Spring Boot WebSocket Collaboration Provider  |
+          |      (In-Memory Binary State Accumulator)       |
+          +-------------------------------------------------+
+```
+
+### Protocol & Binary Messages
+The synchronization engine uses a binary messaging protocol mapping inputs to the first byte header:
+1. **Sync Messages (Header: `0`)**:
+   - `SyncStep1` (`[0, 0]`): Sent by a client upon connection, requesting the server's document state vector.
+   - `SyncStep2` (`[0, 1]`): Sent in response to `SyncStep1` containing document blocks.
+   - `SyncUpdate` (`[0, 2]`): Relays incremental character additions, deletions, and structural updates to all room members.
+2. **Awareness Messages (Header: `1`)**:
+   - Relays transient client presence details including selections, cursor coordinates, typing indicators, usernames, and unique cursor colors.
+
+### WebSocket Handshake Authentication
+Because browser `WebSocket` APIs do not support setting custom HTTP headers, authentication is done by passing the user's JWT token as a query parameter during the connection handshake:
+`ws://localhost:8080/api/collaboration/{roomCode}?token={jwtToken}`
+The server intercepts the handshake, extracts and decodes the JWT, checks that the user is an active room member, and terminates the connection if unauthorized.
+
+---
 
 ## 🐳 Docker Containerization
 
@@ -257,5 +303,7 @@ To build and start the entire multi-container stack (Next.js, Spring Boot, Postg
 ---
 
 ## 🛣️ Future Roadmap
-1. **WebSockets Layer**: Implement real-time document sharing, rooms management, and operational transformation (OT) logic via Socket.IO/STOMP.
-2. **Monaco Editor integration**: Implement collaborative editor sync and code execution sandboxing.
+1. **Autosave & Persistence**: Commit CRDT document snapshots back to PostgreSQL.
+2. **Sandbox Code Execution**: Run code in isolated sandboxes and display output in real time.
+3. **Voice & Text Chat**: Real-time room communication overlays.
+

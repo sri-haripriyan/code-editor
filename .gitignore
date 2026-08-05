@@ -39,6 +39,15 @@ backend/.settings/
 backend/.factorypath
 backend/src/main/resources/application-local.yml
 
+# Collaboration Server Backend
+# ==========================================
+collaboration-server/node_modules
+collaboration-server/dist/
+collaboration-server/npm-debug.log*
+collaboration-server/yarn-debug.log*
+collaboration-server/yarn-error.log*
+collaboration-server/.pnpm-debug.log*
+
 # Maven Wrapper binaries (we keep wrapper configuration but ignore wrapper jars)
 backend/.mvn/wrapper/maven-wrapper.jar
 

@@ -6,11 +6,29 @@ import Link from "next/link";
 import { roomService, RoomDto, RoomMemberDto, RoomActivityDto, UpdateRoomPayload } from "@/services/roomService";
 import { useAuthStore } from "@/store/authStore";
 import { useRoomStore } from "@/store/roomStore";
+import { useEditorStore } from "@/store/editorStore";
+import { usePresenceStore } from "@/store/presenceStore";
 import { MemberCard } from "@/components/ui/MemberCard";
 import { InviteDialog } from "@/components/ui/InviteDialog";
 import { RoomSettingsModal } from "@/components/ui/RoomSettingsModal";
 import { PasswordInput } from "@/components/ui/PasswordInput";
 import { Button } from "@/components/ui/Button";
+import dynamic from "next/dynamic";
+
+const CollaborativeEditor = dynamic(
+  () => import("@/components/editor/CollaborativeEditor").then((mod) => mod.CollaborativeEditor),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="flex flex-col h-[500px] items-center justify-center rounded-2xl border border-slate-900 bg-slate-950/40 backdrop-blur-md">
+        <div className="flex flex-col items-center gap-3">
+          <div className="h-8 w-8 animate-spin rounded-full border-4 border-solid border-violet-500 border-r-transparent" />
+          <span className="text-xs text-slate-500 font-semibold font-mono">Loading Collaborative Editor Workspace...</span>
+        </div>
+      </div>
+    )
+  }
+);
 import { Alert } from "@/components/ui/Alert";
 import { Modal } from "@/components/ui/Modal";
 import {
@@ -48,6 +66,9 @@ export default function RoomPage({ params }: RoomPageProps) {
     setUserRole,
     clearRoomContext,
   } = useRoomStore();
+
+  const { setReadOnly, resetEditorConfig } = useEditorStore();
+  const { users: presenceUsers, clearPresence } = usePresenceStore();
 
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -92,6 +113,7 @@ export default function RoomPage({ params }: RoomPageProps) {
           const me = membersRes.data.find(m => m.user.uuid === user?.uuid);
           if (me) {
             setUserRole(me.role);
+            setReadOnly(me.role === "VIEWER");
           }
         }
 
@@ -120,6 +142,8 @@ export default function RoomPage({ params }: RoomPageProps) {
     loadRoomContext();
     return () => {
       clearRoomContext();
+      resetEditorConfig();
+      clearPresence();
     };
   }, [roomCode, isAuthenticated]);
 
@@ -285,8 +309,8 @@ export default function RoomPage({ params }: RoomPageProps) {
               Room Code: {currentRoom.roomCode}
             </span>
             <span className={`inline-flex items-center gap-1 rounded px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider border ${currentRoom.visibility === "PUBLIC"
-                ? "border-emerald-500/20 bg-emerald-500/5 text-emerald-450 text-emerald-400"
-                : "border-amber-500/20 bg-amber-500/5 text-amber-450 text-amber-400"
+              ? "border-emerald-500/20 bg-emerald-500/5 text-emerald-450 text-emerald-400"
+              : "border-amber-500/20 bg-amber-500/5 text-amber-450 text-amber-400"
               }`}>
               {currentRoom.visibility === "PUBLIC" ? <Globe className="h-3 w-3" /> : <Lock className="h-3 w-3" />}
               {currentRoom.visibility}
@@ -354,32 +378,90 @@ export default function RoomPage({ params }: RoomPageProps) {
       {/* Content Details Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
 
-        {/* Members Column */}
-        <div className="lg:col-span-2 space-y-4">
-          <div className="flex items-center justify-between border-b border-slate-900 pb-3">
-            <h2 className="text-xl font-bold text-white flex items-center gap-2">
-              <Users className="h-5 w-5 text-violet-400" />
-              Participants ({members.length})
-            </h2>
-            <span className="text-xs text-slate-500">
-              Capacity: {currentRoom.maxParticipants} max
-            </span>
-          </div>
+        {/* Left Column: Monaco Editor & Registered Members */}
+        <div className="lg:col-span-2 space-y-8">
 
-          <div className="space-y-3">
-            {members.map((member) => (
-              <MemberCard
-                key={member.id}
-                member={member}
-                isCurrentUserOwner={isOwner}
-                isCurrentUserSelf={member.user.uuid === user.uuid}
-              />
-            ))}
+          {/* Collaborative Monaco Editor */}
+          <CollaborativeEditor roomCode={roomCode} isClosed={isClosed} />
+
+          {/* Registered Workspace Members */}
+          <div className="space-y-4">
+            <div className="flex items-center justify-between border-b border-slate-900 pb-3">
+              <h2 className="text-lg font-bold text-white flex items-center gap-2">
+                <Users className="h-5 w-5 text-violet-400" />
+                Workspace Members ({members.length})
+              </h2>
+              <span className="text-xs text-slate-500">
+                Capacity: {currentRoom.maxParticipants} max
+              </span>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              {members.map((member) => (
+                <MemberCard
+                  key={member.id}
+                  member={member}
+                  isCurrentUserOwner={isOwner}
+                  isCurrentUserSelf={member.user.uuid === user?.uuid}
+                />
+              ))}
+            </div>
           </div>
         </div>
 
-        {/* Room Context details & Activities Column */}
+        {/* Right Column: Connection, Active Presence, Details & Logs */}
         <div className="lg:col-span-1 space-y-6">
+
+          {/* Active Online Presence List */}
+          <div className="rounded-2xl border border-slate-900 bg-slate-950/20 p-5 space-y-4">
+            <h3 className="text-sm font-semibold text-white uppercase tracking-wider border-b border-slate-900 pb-2 flex items-center gap-2">
+              <Activity className="h-4.5 w-4.5 text-violet-400" />
+              Online Collaborators ({presenceUsers.length + 1})
+            </h3>
+
+            <div className="space-y-3.5 text-xs">
+              {/* Local User */}
+              <div className="flex items-center justify-between text-slate-200">
+                <div className="flex items-center gap-2">
+                  <span
+                    className="w-2.5 h-2.5 rounded-full ring-2 ring-violet-500/10"
+                    style={{ backgroundColor: "#8B5CF6" }} // Local consistent color
+                  />
+                  <span className="font-semibold text-white">@{user?.username} <span className="text-slate-500 font-medium">(You)</span></span>
+                </div>
+                <span className="text-[9px] font-semibold text-violet-400 bg-violet-500/5 border border-violet-500/20 px-1.5 py-0.2 rounded font-mono uppercase tracking-wider">
+                  {userRole}
+                </span>
+              </div>
+
+              {/* Connected Active Remote Users */}
+              {presenceUsers.length > 0 ? (
+                presenceUsers.map((u) => (
+                  <div key={u.clientId} className="flex items-center justify-between text-slate-350">
+                    <div className="flex items-center gap-2">
+                      <span
+                        className="w-2.5 h-2.5 rounded-full animate-pulse"
+                        style={{ backgroundColor: u.color }}
+                      />
+                      <span className="font-medium text-slate-300">@{u.username}</span>
+                      {u.isTyping && (
+                        <span className="text-[10px] text-violet-450 text-violet-400 animate-pulse font-medium italic">
+                          (editing...)
+                        </span>
+                      )}
+                    </div>
+                    <span className="text-[9px] font-semibold text-slate-500 bg-slate-900 border border-slate-800 px-1.5 py-0.2 rounded font-mono uppercase tracking-wider">
+                      {u.status}
+                    </span>
+                  </div>
+                ))
+              ) : (
+                <div className="text-center py-2 text-[11px] text-slate-500 font-medium">
+                  No other partners connected
+                </div>
+              )}
+            </div>
+          </div>
 
           {/* Metadata Card */}
           <div className="rounded-2xl border border-slate-900 bg-slate-950/20 p-5 space-y-4">
@@ -418,7 +500,7 @@ export default function RoomPage({ params }: RoomPageProps) {
               <History className="h-4.5 w-4.5 text-violet-400" />
               Session History log
             </h3>
-            <div className="space-y-4 max-h-[300px] overflow-y-auto pr-1">
+            <div className="space-y-4 max-h-[250px] overflow-y-auto pr-1">
               {activities.length > 0 ? (
                 activities.map((activity) => (
                   <div key={activity.id} className="relative flex gap-3 text-xs pl-4 border-l border-slate-900 pb-4 last:pb-0">
