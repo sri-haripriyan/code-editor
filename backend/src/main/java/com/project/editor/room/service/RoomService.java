@@ -379,6 +379,60 @@ public class RoomService {
         });
     }
 
+    @Transactional
+    public void updateMemberRole(String roomCode, String username, String roleStr, Long requesterId) {
+        User requester = userRepository.findById(requesterId)
+                .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+
+        Room room = roomRepository.findByRoomCode(roomCode.trim().toUpperCase())
+                .orElseThrow(() -> new ResourceNotFoundException("Room not found"));
+
+        RoomMember requesterMember = roomMemberRepository.findByRoomAndUser(room, requester)
+                .orElseThrow(() -> new BadRequestException("Access denied."));
+
+        if (requesterMember.getRole() != RoomMemberRole.OWNER) {
+            throw new BadRequestException("Only room owners can modify member roles.");
+        }
+
+        User targetUser = userRepository.findByUsername(username)
+                .orElseThrow(() -> new ResourceNotFoundException("Target user not found"));
+
+        RoomMember targetMember = roomMemberRepository.findByRoomAndUser(room, targetUser)
+                .orElseThrow(() -> new BadRequestException("Target user is not a member of this room."));
+
+        RoomMemberRole newRole;
+        try {
+            newRole = RoomMemberRole.valueOf(roleStr.trim().toUpperCase());
+        } catch (IllegalArgumentException e) {
+            throw new BadRequestException("Invalid role specified. Supported roles: EDITOR, VIEWER");
+        }
+
+        if (newRole == RoomMemberRole.OWNER || targetMember.getRole() == RoomMemberRole.OWNER) {
+            throw new BadRequestException("Cannot change or assign ownership roles.");
+        }
+
+        targetMember.setRole(newRole);
+        roomMemberRepository.save(targetMember);
+
+        // Notify Node.js collaboration server immediately about role updates
+        try {
+            org.springframework.web.client.RestTemplate restTemplate = new org.springframework.web.client.RestTemplate();
+            String collabUrl = "http://localhost:8081/rooms/" + roomCode.trim().toUpperCase() + "/members/" + username.trim() + "/role?role=" + newRole.name();
+            
+            org.springframework.http.HttpHeaders headers = new org.springframework.http.HttpHeaders();
+            headers.set("X-Internal-Secret", "my_ultra_secure_jwt_secret_key_2026_collaborative_code_editor_platform_production");
+            org.springframework.http.HttpEntity<Void> entity = new org.springframework.http.HttpEntity<>(headers);
+            
+            restTemplate.exchange(collabUrl, org.springframework.http.HttpMethod.POST, entity, Void.class);
+            log.info("Successfully notified collaboration server of role update for user: {} to {}", username, newRole.name());
+        } catch (Exception e) {
+            log.error("Failed to notify collaboration-server of role update", e);
+        }
+
+        logActivity(room, requester, ActivityType.ROOM_UPDATED, 
+                "Role for user " + username + " updated to " + newRole);
+    }
+
     private void logActivity(Room room, User actor, ActivityType type, String details) {
         RoomActivity activity = RoomActivity.builder()
                 .room(room)

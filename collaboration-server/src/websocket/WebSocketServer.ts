@@ -65,8 +65,12 @@ export const setupWebSocketServer = (server: http.Server) => {
     }
   });
 
-  wss.on("connection", (ws: WebSocket & { isAlive?: boolean }, _request: any, context: any) => {
+  wss.on("connection", (ws: WebSocket & { isAlive?: boolean; username?: string; auth?: any }, _request: any, context: any) => {
     const { roomCode, filePath, username, auth } = context;
+
+    // Attach identity properties to connection socket
+    ws.username = username;
+    ws.auth = auth;
 
     // Register socket reference inside the DocumentManager singleton
     const docSession = documentManager.registerConnection(roomCode, filePath, ws);

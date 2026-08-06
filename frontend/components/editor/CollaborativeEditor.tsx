@@ -6,6 +6,7 @@ import { getOrCreateCollaborationProvider, releaseCollaborationProvider } from "
 import { useEditorStore } from "@/store/editorStore";
 import { useConnectionStore } from "@/store/connectionStore";
 import { useAuthStore } from "@/store/authStore";
+import { useRoomStore } from "@/store/roomStore";
 import {
   ToggleLeft,
   ToggleRight,

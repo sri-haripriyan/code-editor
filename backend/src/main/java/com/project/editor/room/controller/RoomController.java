@@ -97,4 +97,14 @@ public class RoomController {
         List<RoomActivityDto> activities = roomService.getRoomActivities(roomCode, userPrincipal.getId());
         return ResponseEntity.ok(ApiResponse.success("Room activities retrieved successfully", activities));
     }
+
+    @PutMapping("/{roomCode}/members/{username}/role")
+    public ResponseEntity<ApiResponse<Void>> updateMemberRole(
+            @PathVariable String roomCode,
+            @PathVariable String username,
+            @RequestParam String role,
+            @AuthenticationPrincipal UserDetailsImpl userPrincipal) {
+        roomService.updateMemberRole(roomCode, username, role, userPrincipal.getId());
+        return ResponseEntity.ok(ApiResponse.success("Member role updated successfully"));
+    }
 }

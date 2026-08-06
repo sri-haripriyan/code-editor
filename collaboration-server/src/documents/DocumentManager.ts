@@ -92,6 +92,38 @@ class DocumentManager {
     this.documents.delete(key);
     console.log(`[DocumentManager] Cleaned up and disposed memory space for document: ${key}`);
   }
+
+  /**
+   * Updates permissions in-place for active connections in a room and broadcasts permission changes.
+   */
+  public updateMemberPermission(roomCode: string, username: string, isReadOnly: boolean, newRole: string): void {
+    const prefix = `${roomCode.toUpperCase()}:`;
+    console.log(`[DocumentManager] Propagating role switch for @${username} in room ${roomCode} -> ${newRole}`);
+    
+    for (const [key, docSession] of this.documents.entries()) {
+      if (key.toUpperCase().startsWith(prefix)) {
+        for (const ws of docSession.conns) {
+          if (ws.username === username) {
+            console.log(`[DocumentManager] Updating socket permissions for @${username} in active document: ${key}`);
+            if (ws.auth) {
+              ws.auth.isReadOnly = isReadOnly;
+              ws.auth.role = newRole;
+            }
+
+            // Send binary permission changed indicator: [100, isReadOnly ? 0 : 1]
+            const payload = new Uint8Array([100, isReadOnly ? 0 : 1]);
+            if (ws.readyState === 1) { // WebSocket.OPEN
+              try {
+                ws.send(payload);
+              } catch (e) {
+                console.error(`[DocumentManager] Failed to send permissionChanged binary message to @${username}:`, e);
+              }
+            }
+          }
+        }
+      }
+    }
+  }
 }
 
 export const documentManager = new DocumentManager();
