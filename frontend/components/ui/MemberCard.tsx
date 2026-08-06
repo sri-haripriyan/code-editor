@@ -2,7 +2,7 @@ import React from "react";
 import { RoomMemberDto } from "@/services/roomService";
 import { Avatar } from "@/components/ui/Avatar";
 import { Button } from "@/components/ui/Button";
-import { Shield, User, LogOut, Trash2 } from "lucide-react";
+import { Shield, Trash2 } from "lucide-react";
 
 interface MemberCardProps {
   member: RoomMemberDto;
@@ -31,7 +31,7 @@ export const MemberCard: React.FC<MemberCardProps> = ({
         </span>
       );
     }
-    
+
     if (isCurrentUserOwner && !isCurrentUserSelf && onChangeRole) {
       return (
         <select
@@ -80,7 +80,7 @@ export const MemberCard: React.FC<MemberCardProps> = ({
 
       <div className="flex items-center gap-3">
         {getRoleBadge()}
-        
+
         {/* Manage member controls */}
         {isCurrentUserOwner && !isOwner && !isCurrentUserSelf && onKick && (
           <Button
