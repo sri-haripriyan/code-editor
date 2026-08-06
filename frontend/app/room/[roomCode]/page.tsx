@@ -3,14 +3,11 @@
 import React, { useState, useEffect, use } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { roomService, RoomDto, RoomMemberDto, RoomActivityDto, UpdateRoomPayload } from "@/services/roomService";
+import { roomService } from "@/services/roomService";
 import { useAuthStore } from "@/store/authStore";
 import { useRoomStore } from "@/store/roomStore";
 import { useEditorStore } from "@/store/editorStore";
 import { usePresenceStore } from "@/store/presenceStore";
-import { MemberCard } from "@/components/ui/MemberCard";
-import { InviteDialog } from "@/components/ui/InviteDialog";
-import { RoomSettingsModal } from "@/components/ui/RoomSettingsModal";
 import { PasswordInput } from "@/components/ui/PasswordInput";
 import { Button } from "@/components/ui/Button";
 import dynamic from "next/dynamic";
@@ -145,12 +142,12 @@ export default function RoomPage({ params }: RoomPageProps) {
           // Determine if the local user's role has been changed by the owner
           const me = membersRes.data.find(m => m.user.uuid === user?.uuid);
           const currentRole = useRoomStore.getState().userRole;
-          
+
           if (me && me.role !== currentRole) {
             console.log(`[RoleSync] Local user role updated from ${currentRole} to ${me.role}`);
             setUserRole(me.role);
             setReadOnly(me.role === "VIEWER");
-            
+
             // Re-negotiate Yjs provider WebSocket handshake connection to notify Node.js server
             if (window.yjsProvider) {
               console.log("[RoleSync] Reconnecting WebSocket session to register updated permissions...");
@@ -181,7 +178,7 @@ export default function RoomPage({ params }: RoomPageProps) {
   const handleChangeRole = async (username: string, newRole: "EDITOR" | "VIEWER") => {
     try {
       await roomService.updateMemberRole(roomCode, username, newRole);
-      
+
       // Broadcast the role change immediately via the Yjs doc map
       if (window.yjsProvider) {
         const doc = window.yjsProvider.doc;

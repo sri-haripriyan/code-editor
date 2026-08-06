@@ -3,11 +3,10 @@
 import React, { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { roomService, RoomDto, Page } from "@/services/roomService";
+import { roomService, RoomDto } from "@/services/roomService";
 import { useAuthStore } from "@/store/authStore";
 import { RoomCard } from "@/components/ui/RoomCard";
 import { Button } from "@/components/ui/Button";
-import { Input } from "@/components/ui/Input";
 import { Search, Plus, LogIn, ChevronLeft, ChevronRight, LayoutGrid, Users, Shield } from "lucide-react";
 
 export default function DashboardPage() {
@@ -114,22 +113,20 @@ export default function DashboardPage() {
         <div className="flex items-center gap-2 border border-slate-900 bg-slate-950/40 p-1.5 rounded-xl shrink-0">
           <button
             onClick={() => handleTabChange("OWNED")}
-            className={`flex items-center gap-2 px-4 py-2 text-xs font-semibold rounded-lg transition-colors ${
-              activeTab === "OWNED"
-                ? "bg-violet-500/10 text-violet-400 border border-violet-500/20"
-                : "text-slate-450 hover:text-white"
-            }`}
+            className={`flex items-center gap-2 px-4 py-2 text-xs font-semibold rounded-lg transition-colors ${activeTab === "OWNED"
+              ? "bg-violet-500/10 text-violet-400 border border-violet-500/20"
+              : "text-slate-450 hover:text-white"
+              }`}
           >
             <Shield className="h-3.5 w-3.5" />
             Owned Rooms
           </button>
           <button
             onClick={() => handleTabChange("JOINED")}
-            className={`flex items-center gap-2 px-4 py-2 text-xs font-semibold rounded-lg transition-colors ${
-              activeTab === "JOINED"
-                ? "bg-violet-500/10 text-violet-400 border border-violet-500/20"
-                : "text-slate-450 hover:text-white"
-            }`}
+            className={`flex items-center gap-2 px-4 py-2 text-xs font-semibold rounded-lg transition-colors ${activeTab === "JOINED"
+              ? "bg-violet-500/10 text-violet-400 border border-violet-500/20"
+              : "text-slate-450 hover:text-white"
+              }`}
           >
             <Users className="h-3.5 w-3.5" />
             Joined Rooms
@@ -175,8 +172,8 @@ export default function DashboardPage() {
             {search
               ? "We couldn't find any rooms matching your search term. Try another name."
               : activeTab === "OWNED"
-              ? "You haven't created any rooms yet. Start by creating a workspace."
-              : "You haven't joined any team rooms. Enter a room code to get started."}
+                ? "You haven't created any rooms yet. Start by creating a workspace."
+                : "You haven't joined any team rooms. Enter a room code to get started."}
           </p>
           {!search && (
             <Link href={activeTab === "OWNED" ? "/rooms/create" : "/rooms/join"} className="mt-5">

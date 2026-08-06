@@ -6,7 +6,6 @@ import { Input } from "@/components/ui/Input";
 import { PasswordInput } from "@/components/ui/PasswordInput";
 import { Button } from "@/components/ui/Button";
 import { Alert } from "@/components/ui/Alert";
-import { Settings } from "lucide-react";
 import { z } from "zod";
 
 interface RoomSettingsModalProps {

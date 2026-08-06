@@ -1,7 +1,7 @@
 import React from "react";
 import { cn } from "@/lib/utils";
 
-export interface LoadingSpinnerProps extends React.HTMLAttributes<HTMLSpanElement> {}
+export type LoadingSpinnerProps = React.HTMLAttributes<HTMLSpanElement>;
 
 export const LoadingSpinner: React.FC<LoadingSpinnerProps> = ({ className, ...props }) => {
   return (
