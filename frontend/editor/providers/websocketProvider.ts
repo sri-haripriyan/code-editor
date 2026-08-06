@@ -2,6 +2,8 @@ import * as Y from "yjs";
 import { WebsocketProvider } from "y-websocket";
 import { useConnectionStore, ConnectionStatus } from "@/store/connectionStore";
 import { usePresenceStore, RemoteUser } from "@/store/presenceStore";
+import { useRoomStore } from "@/store/roomStore";
+import { useEditorStore } from "@/store/editorStore";
 
 const getConsistentColor = (username: string): string => {
   let hash = 0;
@@ -58,11 +60,32 @@ export const getOrCreateCollaborationProvider = (
   const connectionStore = useConnectionStore.getState();
   const presenceStore = usePresenceStore.getState();
 
+  const handleWsMessage = (event: MessageEvent) => {
+    try {
+      if (event.data instanceof ArrayBuffer) {
+        const data = new Uint8Array(event.data);
+        if (data.length >= 2 && data[0] === 100) {
+          const isReadOnly = data[1] === 0;
+          const newRole = isReadOnly ? "VIEWER" : "EDITOR";
+          console.log(`[RoleSync] Immediate permissionChanged message received: ${newRole}`);
+          useRoomStore.getState().setUserRole(newRole);
+          useEditorStore.getState().setReadOnly(isReadOnly);
+        }
+      }
+    } catch (e) {
+      console.error("[RoleSync] Failed to process socket message:", e);
+    }
+  };
+
   provider.on("status", (event: { status: string }) => {
     let mappedStatus: ConnectionStatus = "disconnected";
     if (event.status === "connected") {
       mappedStatus = "connected";
       connectionStore.resetRetryCount();
+      
+      if (provider.ws) {
+        provider.ws.addEventListener("message", handleWsMessage);
+      }
     } else if (event.status === "connecting") {
       mappedStatus = connectionStore.retryCount > 0 ? "reconnecting" : "connecting";
       connectionStore.incrementRetryCount();

@@ -9,6 +9,7 @@ interface MemberCardProps {
   isCurrentUserOwner: boolean;
   isCurrentUserSelf: boolean;
   onKick?: (userId: string) => void;
+  onChangeRole?: (username: string, newRole: "EDITOR" | "VIEWER") => void;
 }
 
 export const MemberCard: React.FC<MemberCardProps> = ({
@@ -16,6 +17,7 @@ export const MemberCard: React.FC<MemberCardProps> = ({
   isCurrentUserOwner,
   isCurrentUserSelf,
   onKick,
+  onChangeRole,
 }) => {
   const isOwner = member.role === "OWNER";
   const isEditor = member.role === "EDITOR";
@@ -29,6 +31,20 @@ export const MemberCard: React.FC<MemberCardProps> = ({
         </span>
       );
     }
+    
+    if (isCurrentUserOwner && !isCurrentUserSelf && onChangeRole) {
+      return (
+        <select
+          value={member.role}
+          onChange={(e) => onChangeRole(member.user.username, e.target.value as "EDITOR" | "VIEWER")}
+          className="bg-slate-950 border border-slate-900 text-slate-300 text-[10px] font-semibold rounded px-2 py-0.5 focus:outline-none focus:border-slate-800 transition-colors uppercase tracking-wider cursor-pointer"
+        >
+          <option value="VIEWER">Viewer</option>
+          <option value="EDITOR">Editor</option>
+        </select>
+      );
+    }
+
     if (isEditor) {
       return (
         <span className="inline-flex items-center gap-1 rounded bg-indigo-500/10 border border-indigo-500/20 px-2 py-0.5 text-[10px] font-semibold text-indigo-400 uppercase tracking-wider">

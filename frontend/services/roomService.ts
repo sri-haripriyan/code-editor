@@ -129,4 +129,11 @@ export const roomService = {
     const response = await api.get(`/rooms/${roomCode}/activities`);
     return response.data;
   },
+
+  async updateMemberRole(roomCode: string, username: string, role: "EDITOR" | "VIEWER"): Promise<ApiResponse<void>> {
+    const response = await api.put(`/rooms/${roomCode}/members/${username}/role`, null, {
+      params: { role },
+    });
+    return response.data;
+  },
 };

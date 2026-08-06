@@ -2,6 +2,7 @@ import express from "express";
 import http from "http";
 import { config } from "./config";
 import { setupWebSocketServer } from "./websocket/WebSocketServer";
+import { documentManager } from "./documents/DocumentManager";
 
 const app = express();
 
@@ -16,6 +17,26 @@ app.get("/health", (req, res) => {
     uptime: process.uptime(),
     timestamp: new Date().toISOString(),
   });
+});
+
+// Route to handle real-time role changes from Spring Boot REST API
+app.post("/rooms/:roomCode/members/:username/role", (req: any, res: any) => {
+  const secret = req.headers["x-internal-secret"];
+  if (secret !== config.jwtSecret) {
+    return res.status(403).json({ success: false, message: "Forbidden: Invalid internal secret key" });
+  }
+
+  const { roomCode, username } = req.params;
+  const role = req.query.role as string;
+
+  if (!roomCode || !username || !role) {
+    return res.status(400).json({ success: false, message: "Missing required parameters" });
+  }
+
+  const isReadOnly = role.trim().toUpperCase() === "VIEWER";
+  documentManager.updateMemberPermission(roomCode, username, isReadOnly, role.trim().toUpperCase());
+
+  return res.json({ success: true, message: "Member permissions updated and broadcasted successfully" });
 });
 
 const server = http.createServer(app);
